@@ -1,0 +1,225 @@
+---
+/* ================================
+   CONFIGURACIÓN ÚNICA DEL COMPONENTE
+   ================================ */
+
+// SLUG DE LA CATEGORÍA
+const CATEGORY_SLUG: string = 'seguridad';
+
+// CUÁNTAS NOTICIAS TRAER
+const PER_PAGE: number = 1;
+
+// DESDE QUÉ NOTICIA CONTAR
+const OFFSET: number = 0;
+
+const API_BASE: string = 'https://www.radioforever925.com/wp-json/wp/v2';
+
+/* ================================
+   TIPOS
+   ================================ */
+interface Article {
+  id: number;
+  date: string;
+  slug: string;
+  title: {
+    rendered: string;
+  };
+  excerpt?: {
+    rendered: string;
+  };
+  _embedded?: {
+    'wp:featuredmedia'?: {
+      source_url: string;
+    }[];
+    'wp:term'?: {
+      name: string;
+    }[][];
+  };
+}
+
+let article: Article | null = null;
+
+/* ================================
+   FUNCIONES
+   ================================ */
+async function getCategoryIdFromSlug(slug: string): Promise<number | null> {
+  const res = await fetch(`${API_BASE}/categories?slug=${slug}`);
+  const data = await res.json();
+  return data?.[0]?.id ?? null;
+}
+
+function formatDate(date: string): string {
+  return new Date(date).toLocaleDateString('es-EC', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+/* ================================
+   FETCH PRINCIPAL
+   ================================ */
+try {
+  const categoryId = await getCategoryIdFromSlug(CATEGORY_SLUG);
+
+  const params = new URLSearchParams({
+    _embed: 'true',
+    per_page: String(PER_PAGE),
+    offset: String(OFFSET),
+  });
+
+  if (categoryId !== null) {
+    params.append('categories', String(categoryId));
+  }
+
+  const res = await fetch(`${API_BASE}/posts?${params.toString()}`);
+  const data: Article[] = await res.json();
+
+  article = data?.[0] ?? null;
+} catch (error) {
+  console.error('Error cargando noticia destacada:', error);
+}
+---
+
+
+<div class="featured-banner-minimal w-full relative overflow-hidden">
+  {article ? (
+    <div class="banner-container">
+      <!-- Imagen -->
+      {article._embedded?.['wp:featuredmedia']?.[0]?.source_url && (
+        <div class="absolute inset-0 z-0">
+          <img
+            src={article._embedded['wp:featuredmedia'][0].source_url}
+            alt={article.title.rendered}
+            class="w-full h-full object-cover"
+            loading="eager"
+          />
+          <div class="banner-overlay"></div>
+        </div>
+      )}
+
+      <!-- Contenido -->
+      <div class="banner-content">
+        <div class="max-w-5xl mx-auto px-5">
+          <div class="max-w-4xl">
+            <!-- Categoría y fecha -->
+            <div class="flex items-center gap-3 mb-2">
+              <span class="bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-semibold">
+                {article._embedded?.['wp:term']?.[0]?.[0]?.name ?? 'Destacado'}
+              </span>
+
+              <span class="text-sm text-gray-200 flex items-center gap-1">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                  <path
+                    fill-rule="evenodd"
+                    d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1z"
+                    clip-rule="evenodd"
+                  />
+                </svg>
+                {formatDate(article.date)}
+              </span>
+            </div>
+
+            <!-- Título -->
+            <h1
+              class="text-xl md:text-3xl font-bold mb-3 leading-tight"
+              set:html={article.title.rendered}
+            />
+
+            <!-- Extracto -->
+            {article.excerpt?.rendered && (
+              <div
+                class="text-sm text-gray-100 mb-4 line-clamp-2"
+                set:html={article.excerpt.rendered}
+              />
+            )}
+
+            <!-- Botón -->
+            <a
+              href={`/news/${article.slug}`}
+              class="inline-flex items-center gap-2 text-sm text-white font-medium hover:text-blue-200"
+            >
+              Leer artículo completo
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M14 5l7 7m0 0l-7 7m7-7H3"
+                />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  ) : (
+    <div class="banner-empty">
+      <p class="text-gray-300 text-sm">No hay artículos disponibles</p>
+    </div>
+  )}
+</div>
+
+<style>
+  .featured-banner-minimal .banner-container {
+    position: relative;
+    min-height: 400px;
+    display: flex;
+    align-items: center;
+  }
+
+  @media (min-width: 768px) {
+    .featured-banner-minimal .banner-container {
+      min-height: 450px;
+    }
+  }
+
+  .banner-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to right,
+      rgba(0, 0, 0, 0.6) 0%,
+      rgba(0, 0, 0, 0.4) 50%,
+      transparent 100%
+    );
+    z-index: 1;
+  }
+
+  .banner-content {
+    position: relative;
+    z-index: 2;
+    color: white;
+    width: 100%;
+  }
+
+  .banner-empty {
+    min-height: 200px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .banner-container img {
+    filter: brightness(0.75);
+  }
+
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  @media (max-width: 640px) {
+    .featured-banner-minimal .banner-container {
+      min-height: 350px;
+    }
+  }
+</style>

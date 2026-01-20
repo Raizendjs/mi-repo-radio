@@ -1,0 +1,130 @@
+---
+/* ================================
+   PROPS DEL COMPONENTE
+================================ */
+
+const {
+  category = 'Política',
+  postCount = 4,
+  offset = 1
+} = Astro.props;
+
+/* ================================
+   IMPORTS
+================================ */
+
+import { getArticlesWithOffset, formatDate } from "../utils/wordpressHelpers.js";
+
+/* ================================
+   OBTENER ARTÍCULOS
+================================ */
+
+let articles = [];
+
+try {
+  const response = await getArticlesWithOffset(category, offset, postCount);
+  articles = Array.isArray(response) ? response : [];
+} catch (error) {
+  console.error("Error al cargar artículos:", error);
+  articles = [];
+}
+---
+
+<div class="horizontal-news-list-container mx-auto px-4">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+    {articles.length > 0 ? (
+      articles.map((article) => {
+
+        /* ================================
+           SLUG SEGURO
+        ================================ */
+
+        const rawTitle = article?.title?.rendered ?? "articulo-sin-titulo";
+
+        const slug = article?.slug
+          ? article.slug
+          : rawTitle
+              .toLowerCase()
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "")
+              .replace(/[^a-z0-9\s-]/g, "")
+              .replace(/\s+/g, "-")
+              .substring(0, 60);
+
+        const articleUrl = `/news/${slug}`;
+
+        /* ================================
+           IMAGEN DESTACADA
+        ================================ */
+
+        const featuredImage =
+          article?._embedded?.["wp:featuredmedia"]?.[0]?.source_url ?? null;
+
+        return (
+          <article class="news-item-horizontal bg-white hover:bg-gray-50 transition-all duration-200 hover:shadow-sm group rounded overflow-hidden">
+            <a href={articleUrl} class="block h-full">
+
+              <div class="flex flex-col h-60">
+
+                {/* Imagen */}
+                <div class="h-40 overflow-hidden bg-gray-100">
+                  {featuredImage ? (
+                    <img
+                      src={featuredImage}
+                      alt={rawTitle}
+                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div class="w-full h-full flex items-center justify-center">
+                      <span class="text-gray-400 text-xs">Sin imagen</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Contenido */}
+                <div class="flex-1 p-3 flex flex-col">
+
+                  {/* Título */}
+                  <h3 class="text-xs font-medium leading-tight line-clamp-2 mb-2 group-hover:text-blue-600 transition-colors">
+                    {rawTitle}
+                  </h3>
+
+                  {/* Fecha */}
+                  <div class="mt-auto space-y-1">
+                    <span class="block text-gray-600 text-xs">
+                      {formatDate(article?.date)}
+                    </span>
+                    <span class="text-blue-600 text-xs font-medium group-hover:underline">
+                      Leer más
+                    </span>
+                  </div>
+
+                </div>
+              </div>
+
+            </a>
+          </article>
+        );
+      })
+    ) : (
+      <div class="col-span-full text-center py-8">
+        <p class="text-gray-500 text-xs">
+          No se encontraron artículos
+          {category ? ` en la categoría "${category}"` : ""}.
+        </p>
+      </div>
+    )}
+
+  </div>
+</div>
+
+<style>
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+</style>

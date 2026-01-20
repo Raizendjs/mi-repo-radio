@@ -1,0 +1,34 @@
+--- 
+import Layout from '../layouts/Layout.astro';
+import Titulos from "../components/Titulos.astro";
+import FeaturedBanner2 from "../components/FeaturedBanner2.astro";
+import Newslist from "../components/Newslist.astro";
+import Btmvermas from "../components/Btmvermas.astro";
+import Videostream from '../components/Videostream.astro';
+import Rfnoticiasenvivo from '../components/Rfnoticiasenvivo.astro';
+import WordPressPosts from '../components/WordPressPosts.astro';
+
+---
+
+<Layout title="Política Radio Forever 92.5 FM ">
+<!-- sección Politica  -->
+ <!-- <WordPressPosts 
+  category={"deportes"} 
+  initialCount={15}
+  offset={0}
+  postsPerLoad={10}
+/>-->
+<div class=" w-full md:max-w-10/12 h-full m-auto py-2 sm:py-8 lg:py-12">
+
+ <WordPressPosts 
+  category={"seguridad"} 
+  initialCount={0}
+  offset={0}
+  postsPerLoad={0}
+/>
+
+</div>
+
+
+
+</Layout>
